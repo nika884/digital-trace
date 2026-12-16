@@ -6,7 +6,10 @@
     <title>Цифровой след — Онлайн-квест</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f4f7f6; color: #333; }
+        body { background-color: #f4f7f6; color: #333; overflow-x: hidden; }
+        .hidden { display: none !important; }
+
+        /* --- Главная --- */
         .banner { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; text-align: center; padding: 60px 20px; }
         .banner h1 { font-size: 2.5rem; margin-bottom: 10px; }
         .banner p { font-size: 1.2rem; opacity: 0.9; }
@@ -17,24 +20,45 @@
         .age-btn { padding: 12px 24px; border: 2px solid #2a5298; background: transparent; color: #2a5298; border-radius: 30px; font-size: 1rem; cursor: pointer; transition: all 0.3s ease; font-weight: 600; }
         .age-btn:hover, .age-btn.active { background: #2a5298; color: white; }
         .quest-card { border: 1px solid #e0e0e0; border-radius: 12px; padding: 25px; text-align: left; background: #fafafa; animation: fadeIn 0.4s ease; }
-        .quest-card.hidden { display: none; }
         .badge { background: #e3f2fd; color: #1976d2; padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; font-weight: bold; display: inline-block; margin-bottom: 15px; }
         .quest-card h3 { margin-bottom: 10px; font-size: 1.4rem; }
         .quest-card p { color: #666; margin-bottom: 20px; line-height: 1.5; }
         .start-btn { background: #ff6b6b; color: white; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; transition: background 0.3s; width: 100%; }
         .start-btn:hover { background: #ee5253; }
+
+        /* --- Квест --- */
+        #quest-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f7f6; z-index: 100; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .quest-container { background: white; width: 100%; max-width: 600px; padding: 40px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .progress-bar-container { width: 100%; height: 10px; background: #e0e0e0; border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 20%; background: #2a5298; transition: width 0.3s ease; }
+        .question-counter { color: #888; font-size: 0.9rem; margin-bottom: 15px; text-align: center; }
+        .question-text { font-size: 1.3rem; font-weight: bold; margin-bottom: 30px; text-align: center; color: #1e3c72; }
+        .answers-container { display: flex; flex-direction: column; gap: 15px; }
+        .answer-btn { padding: 15px; border: 2px solid #e0e0e0; background: white; border-radius: 10px; font-size: 1rem; cursor: pointer; transition: 0.2s; text-align: left; }
+        .answer-btn:hover { border-color: #2a5298; background: #f0f4ff; }
+
+        /* --- Результат --- */
+        #result-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f7f6; z-index: 100; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .result-container { background: white; width: 100%; max-width: 600px; padding: 40px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        .result-container h2 { color: #1e3c72; margin-bottom: 20px; }
+        .result-text { font-size: 1.5rem; font-weight: bold; margin-bottom: 30px; color: #ff6b6b; }
+        .restart-btn, .home-btn { padding: 12px 20px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; margin: 5px; width: 100%; max-width: 250px; }
+        .restart-btn { background: #2a5298; color: white; }
+        .home-btn { background: #e0e0e0; color: #333; }
+
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @media (max-width: 600px) { .banner h1 { font-size: 1.8rem; } .banner { padding: 40px 15px; } .age-selection { padding: 20px 15px; } .age-btn { width: 100%; } }
+        @media (max-width: 600px) { .banner h1 { font-size: 1.8rem; } .banner { padding: 40px 15px; } .age-selection { padding: 20px 15px; } .age-btn { width: 100%; } .quest-container, .result-container { padding: 25px; } }
     </style>
 </head>
 <body>
 
-    <header class="banner">
+    <!-- ГЛАВНАЯ СТРАНИЦА -->
+    <header class="banner" id="main-header">
         <h1>Цифровой след</h1>
         <p>Узнай, что ты оставляешь в интернете</p>
     </header>
 
-    <main class="container">
+    <main class="container" id="main-content">
         <section class="age-selection">
             <h2>Сколько лет участнику?</h2>
             <div class="age-buttons">
@@ -47,29 +71,83 @@
                 <span class="badge">13–15 лет</span>
                 <h3>Квест: «Первый шаг в сеть»</h3>
                 <p>Базовые правила безопасности. Узнай, как не попасть в ловушки интернета и защитить свои данные.</p>
-                <button class="start-btn">Начать прохождение</button>
+                <button class="start-btn" onclick="startQuest(0)">Начать прохождение</button>
             </div>
 
             <div class="quest-card hidden" id="quest-2">
                 <span class="badge">16–18 лет</span>
                 <h3>Квест: «След в соцсетях»</h3>
                 <p>Разбираем настройки приватности, цифровую репутацию и то, как вести блоги безопасно.</p>
-                <button class="start-btn">Начать прохождение</button>
+                <button class="start-btn" onclick="startQuest(1)">Начать прохождение</button>
             </div>
 
             <div class="quest-card hidden" id="quest-3">
                 <span class="badge">19–22 лет</span>
                 <h3>Квест: «Цифровая личность»</h3>
                 <p>Для взрослых: как цифровой след влияет на карьеру, банки и личные отношения. Практические кейсы.</p>
-                <button class="start-btn">Начать прохождение</button>
+                <button class="start-btn" onclick="startQuest(2)">Начать прохождение</button>
             </div>
         </section>
     </main>
 
+    <!-- ЭКРАН КВЕСТА -->
+    <div id="quest-screen" class="hidden">
+        <div class="quest-container">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="question-counter" id="question-counter">Шаг 1 из 5</div>
+            <div id="question-text" class="question-text"></div>
+            <div id="answers-container" class="answers-container"></div>
+        </div>
+    </div>
+
+    <!-- ФИНАЛЬНЫЙ ЭКРАН -->
+    <div id="result-screen" class="hidden">
+        <div class="result-container">
+            <h2>Конец квеста!</h2>
+            <div id="result-text" class="result-text"></div>
+            <button class="restart-btn" onclick="restartQuest()">Пройти еще раз</button>
+            <button class="home-btn" onclick="goHome()">На главную</button>
+        </div>
+    </div>
+
     <script>
+        // --- ВОПРОСЫ ДЛЯ КАЖДОГО ВОЗРАСТА ---
+        const quests = [
+            // Квест 0: 13-15 лет
+            [
+                { question: "Что такое цифровой след?", answers: ["История действий в интернете", "Вирус на компьютере", "Ошибка в браузере"], correct: 0 },
+                { question: "Можно ли удалить цифровой след полностью?", answers: ["Да, легко", "Нет, он остается навсегда", "Только с помощью антивируса"], correct: 1 },
+                { question: "Что безопаснее использовать для пароля?", answers: ["Свою дату рождения", "Сложный набор символов", "Слово 'password'"], correct: 1 },
+                { question: "Какая информация о вас может быть в открытом доступе?", answers: ["Номер телефона (если вы сами его оставили)", "Ваши медицинские анализы", "Данные банковской карты"], correct: 0 },
+                { question: "Как защитить свои данные в соцсетях?", answers: ["Добавлять всех подряд в друзья", "Настроить приватность профиля", "Публиковать фото паспорта"], correct: 1 }
+            ],
+            // Квест 1: 16-18 лет
+            [
+                { question: "Что такое цифровая репутация?", answers: ["То, что о вас говорят в интернете", "Ваша оценка в школе", "Пароль от Wi-Fi"], correct: 0 },
+                { question: "Можно ли удалить запись из интернета навсегда?", answers: ["Да, достаточно нажать 'удалить'", "Нет, копии могут остаться на других серверах", "Только через суд"], correct: 1 },
+                { question: "Кому можно сообщать код из СМС?", answers: ["Никому", "Друзьям", "Сотрудникам банка"], correct: 0 },
+                { question: "Что стоит проверить перед публикацией поста?", answers: ["Нет ли там личных данных и точной геолокации", "Сколько будет лайков", "Ничего, это просто пост"], correct: 0 },
+                { question: "Что такое фишинг?", answers: ["Вид рыбалки", "Мошенничество с поддельными сайтами", "Хакерская атака на сервер"], correct: 1 }
+            ],
+            // Квест 2: 19-22 лет
+            [
+                { question: "Как цифровой след влияет на трудоустройство?", answers: ["Работодатели часто проверяют соцсети", "Никак, это личное", "Влияет только на блогеров"], correct: 0 },
+                { question: "Что делать при утечке данных?", answers: ["Сменить пароли и включить 2FA", "Ничего, это мелочь", "Удалить приложение"], correct: 0 },
+                { question: "Что такое двухфакторная аутентификация?", answers: ["Вход по паролю и коду", "Два пароля", "Вход только с телефона"], correct: 0 },
+                { question: "Какой след опаснее всего для карьеры?", answers: ["Комментарии с оскорблениями", "Лайки на котиков", "Подписки на СМИ"], correct: 0 },
+                { question: "Что стоит сделать перед откликом на вакансию?", answers: ["Почистить соцсети от компрометирующих постов", "Удалить все аккаунты", "Закрыть почту"], correct: 0 }
+            ]
+        ];
+
+        let currentQuestIndex = 0;
+        let currentStep = 0;
+        let score = 0;
+
+        // --- ПЕРЕКЛЮЧЕНИЕ ВОЗРАСТОВ ---
         const buttons = document.querySelectorAll('.age-btn');
         const cards = document.querySelectorAll('.quest-card');
-
         buttons.forEach(btn => {
             btn.addEventListener('click', () => {
                 buttons.forEach(b => b.classList.remove('active'));
@@ -79,6 +157,69 @@
                 document.getElementById('quest-' + targetAge).classList.remove('hidden');
             });
         });
+
+        // --- ЗАПУСК КВЕСТА ---
+        function startQuest(questIndex) {
+            currentQuestIndex = questIndex;
+            currentStep = 0;
+            score = 0;
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('main-content').classList.add('hidden');
+            document.getElementById('quest-screen').classList.remove('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = quests[currentQuestIndex][currentStep];
+            document.getElementById('question-counter').innerText = `Шаг ${currentStep + 1} из 5`;
+            document.getElementById('progress-bar').style.width = `${((currentStep + 1) / 5) * 100}%`;
+            document.getElementById('question-text').innerText = q.question;
+            
+            const answersContainer = document.getElementById('answers-container');
+            answersContainer.innerHTML = '';
+            
+            q.answers.forEach((answer, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.innerText = answer;
+                btn.onclick = () => checkAnswer(index);
+                answersContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(index) {
+            if (index === quests[currentQuestIndex][currentStep].correct) {
+                score++;
+            }
+            currentStep++;
+            if (currentStep < 5) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quest-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('result-text').innerText = `Правильных ответов: ${score} из 5`;
+        }
+
+        function restartQuest() {
+            currentStep = 0;
+            score = 0;
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quest-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function goHome() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quest-screen').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+        }
     </script>
 </body>
 </html>
